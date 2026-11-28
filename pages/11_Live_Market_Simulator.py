@@ -10,6 +10,7 @@ from utils.ui import *
 from utils.theme import badge, callout, empty_state, kpi_row, page_header
 from api.universe import COUNTRIES, load_universe
 from utils import market_sim as ms
+from api import providers as prov
 
 setup("Live Market Simulator", "📊")
 
@@ -33,8 +34,19 @@ def get_universe(country):
 
 
 @st.cache_data(ttl=120, show_spinner=False)
-def get_history(ticker, start, end):
-    return ms.fetch_history(ticker, start, end)
+def get_history_src(ticker, start, end, provider="Auto"):
+    """(closes, platform used, notes).  Auto = Yahoo first, other configured platforms if Yahoo is empty/stale."""
+    return prov.history(ticker, start, end, provider)
+
+
+def get_history(ticker, start, end, provider="Auto"):
+    return get_history_src(ticker, start, end, provider)[0]
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def get_quote(sym, provider="Auto"):
+    q, log = prov.best_quote(sym, provider)
+    return q, [r["error"] for r in log if r["error"]]
 
 
 @st.cache_data(ttl=30, show_spinner=False)
@@ -48,7 +60,8 @@ def money_c(x, cur, d=2):
 
 # ------------------------------------------------------------------ buttons (callbacks run before widgets rebuild)
 def do_refresh():
-    get_history.clear()
+    get_history_src.clear()
+    get_quote.clear()
     get_intraday.clear()
 
 
@@ -93,11 +106,15 @@ with st.container(border=True):
     horizon = r3.number_input("Forecast horizon (trading days)", 5, 252, 63, step=5, key="ms_horizon")
     n_paths = r4.select_slider("Simulated paths", [2_000, 5_000, 10_000, 20_000], value=5_000, key="ms_paths")
 
-    o1, o2, o3 = st.columns([1.2, 1, 1])
+    o1, o2, o3, o4 = st.columns([1.2, 1, 1, 1.2])
     drift_mode = o1.radio("Drift", ["Risk-neutral (r − q)", "Historical average"], horizontal=True, key="ms_drift",
                           help="Risk-neutral is the pricing view; historical drift is noisy and shown for scenario analysis.")
     rate = o2.number_input("Risk-free rate r", -0.02, 0.25, float(cfg["default_rate"]), format="%.4f", key=f"ms_rate_{cfg['code']}")
     moneyness = o3.slider("Option strike (× spot)", 0.7, 1.3, 1.0, 0.01, key="ms_k")
+    _keys = prov.key_status()
+    src_pick = o4.selectbox("Data source", ["Auto", "Yahoo Finance", "Polygon", "FMP", "Alpha Vantage"], key="ms_source",
+                            format_func=lambda s: s if s in ("Auto", "Yahoo Finance") or _keys.get(s) else f"{s} (no key)",
+                            help="Auto: Yahoo first; if Yahoo is empty or stale, all other configured platforms are checked and the most recent data is used.")
 
     b1, b2, b3, b4 = st.columns([1.2, 1, 1, 1.4])
     run = b1.button("▶ Run simulation", type="primary", width="stretch", key="ms_run")
@@ -112,23 +129,30 @@ cur = cfg["currency"]
 
 # ------------------------------------------------------------------ 2. live quote (auto-refreshing fragment)
 @st.fragment(run_every=30 if auto else None)
-def live_panel(sym, name):
+def live_panel(sym, name, provider="Auto"):
     st.markdown(f"## Live market · {esc(name)} ({esc(sym)})")
     with guard("Live quote"):
-        daily = get_history(sym, dt.date.today() - dt.timedelta(days=12), dt.date.today() + dt.timedelta(days=1))
-        intra = get_intraday(sym)
-        if daily.empty and intra.empty:
-            st.markdown(empty_state("No quote returned", f"Yahoo Finance returned nothing for {sym}.",
-                                    "Check the ticker (NSE needs .NS), then press Refresh data."), unsafe_allow_html=True)
+        daily = get_history(sym, dt.date.today() - dt.timedelta(days=12), dt.date.today() + dt.timedelta(days=1), provider)
+        intra = get_intraday(sym) if provider in ("Auto", "Yahoo Finance") else pd.Series(dtype=float)
+        q, qerrs = get_quote(sym, provider)
+        used = q["source"] if q else "Yahoo Finance"
+        if daily.empty and intra.empty and q is None:
+            st.markdown(empty_state("No quote returned", f"No platform returned data for {sym}.",
+                                    "Check the ticker (NSE needs .NS) or pick another data source, then press Refresh data."), unsafe_allow_html=True)
+            for e in qerrs:
+                st.caption(f"• {e}")
             return
-        last = float(intra.iloc[-1]) if not intra.empty else float(daily.iloc[-1])
-        prev = float(daily.iloc[-2]) if len(daily) >= 2 else None
+        if q is not None and (provider not in ("Auto", "Yahoo Finance") or (daily.empty and intra.empty) or used != "Yahoo Finance"):
+            last, prev = q["price"], q["prev"]
+        else:
+            last = float(intra.iloc[-1]) if not intra.empty else float(daily.iloc[-1])
+            prev = float(daily.iloc[-2]) if len(daily) >= 2 else None
         chg = (last / prev - 1) * 100 if prev else None
         bench = get_history(cfg["benchmark"], dt.date.today() - dt.timedelta(days=12), dt.date.today() + dt.timedelta(days=1))
         vol = get_history(cfg["vol"], dt.date.today() - dt.timedelta(days=12), dt.date.today() + dt.timedelta(days=1))
         st.markdown(
             kpi_row([
-                (f"{sym} last", money_c(last, cur), f"{chg:+.2f}% vs prev close" if chg is not None else "session", "accent"),
+                (f"{sym} last", money_c(last, cur), f"{chg:+.2f}% vs prev close · {used}" if chg is not None else f"session · {used}", "accent"),
                 (cfg["bench_name"], num(float(bench.iloc[-1]), 2) if not bench.empty else DASH, "Benchmark close", ""),
                 (cfg["vol_name"], num(float(vol.iloc[-1]), 2) if not vol.empty else DASH, "Implied vol index", ""),
                 ("Updated", pd.Timestamp.now(tz="UTC").strftime("%H:%M:%S UTC"), "Cached 30 s", ""),
@@ -142,19 +166,20 @@ def live_panel(sym, name):
             f = go.Figure(go.Scatter(x=intra.index, y=intra.values, mode="lines", line=dict(color=ACCENT, width=2)))
             f.update_layout(title="Intraday price", yaxis_title=f"Price ({cur})", height=300)
             chart(f)
-        footnote("Delayed quote from Yahoo Finance, indicative only. Outside market hours the last session is shown.")
+        footnote(f"Delayed quote from {used}, indicative only. Outside market hours the last session is shown.")
 
 
-live_panel(ticker, asset_name)
+live_panel(ticker, asset_name, src_pick)
 
 # ------------------------------------------------------------------ 3. run simulation
 if run:
     with guard("Simulation"):
-        hist = get_history(ticker, start, end + dt.timedelta(days=1))
+        hist, hist_src, hist_notes = get_history_src(ticker, start, end + dt.timedelta(days=1), src_pick)
         if len(hist) < 12:
             ss.pop("ms_result", None)
-            st.markdown(callout(f"Only {len(hist)} daily prices found for {esc(ticker)} in this window. "
-                                "Widen the history window or check the ticker.", "danger", "Not enough data"),
+            st.markdown(callout(f"Only {len(hist)} daily prices found for {esc(ticker)} in this window"
+                                f" ({esc('; '.join(hist_notes) or 'no platform returned data')}). "
+                                "Widen the history window, check the ticker, or choose another data source.", "danger", "Not enough data"),
                         unsafe_allow_html=True)
         else:
             with heavy("simulation"), st.spinner("Estimating Heston parameters and simulating…"):
@@ -175,7 +200,7 @@ if run:
             ss["ms_result"] = dict(
                 ticker=ticker, name=asset_name, country=country, currency=cur, start=str(start), end=str(end),
                 horizon=int(horizon), n_paths=int(paths.shape[1]), drift_mode=drift_mode, drift=mu, rate=rate, S0=S0,
-                est=est, params=dict(zip(PN, p)),
+                est=est, params=dict(zip(PN, p)), data_source=hist_src or "Yahoo Finance", data_notes=hist_notes,
                 stats=stats, K=K, vanilla=vanilla, asian=asian, asian_se=se,
                 hist=hist, paths_sample=paths[:, :40], pct=np.percentile(paths, [5, 25, 50, 75, 95], axis=1),
                 terminal=paths[-1],
@@ -201,6 +226,7 @@ else:
         ]),
         unsafe_allow_html=True,
     )
+    st.caption(f"Price history source: {R['data_source']}" + (f" · {'; '.join(R['data_notes'])}" if R.get("data_notes") else ""))
     for n_ in est["notes"]:
         st.markdown(callout(esc(n_), "warn"), unsafe_allow_html=True)
 
@@ -252,7 +278,7 @@ else:
     st.markdown("### 🤖 Explain these results")
     summary = dict(
         asset=f"{R['name']} ({R['ticker']})", market=R["country"], currency=cur, history_window=f"{R['start']} to {R['end']}",
-        observations=est["n_returns"], spot=round(S0, 4), horizon_trading_days=R["horizon"], paths=R["n_paths"],
+        data_source=R["data_source"], observations=est["n_returns"], spot=round(S0, 4), horizon_trading_days=R["horizon"], paths=R["n_paths"],
         drift=R["drift_mode"], annual_drift=round(R["drift"], 4), risk_free=R["rate"],
         heston_params={k: round(v, 5) for k, v in R["params"].items()}, feller=round(est["feller"], 5), estimation_notes=est["notes"],
         realised_vol=round(est["realised_vol"], 4), current_vol=round(est["current_vol"], 4),
