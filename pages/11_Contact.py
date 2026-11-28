@@ -65,8 +65,6 @@ def developer_card():
         st.link_button("🔗  LinkedIn", dev.LINKEDIN, width="stretch")
     if dev.GITHUB:
         st.link_button("💻  GitHub profile", dev.GITHUB, width="stretch")
-    if dev.REPO:
-        st.link_button("📦  Project repository", dev.REPO, width="stretch")
     if dev.PUBLIC_EMAIL:
         st.link_button("✉️  Email", f"mailto:{dev.PUBLIC_EMAIL}", width="stretch")
 
