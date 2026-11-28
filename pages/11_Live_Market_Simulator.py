@@ -294,8 +294,8 @@ else:
             "Risk summary": "Summarise the downside risk (VaR, expected shortfall, probability of loss, drawdown) and what drives it.",
             "Explain the Heston parameters": "Explain what each estimated Heston parameter means for this asset and how reliable the estimates are.",
         }
-        for col, (lab, pr) in zip((a1, a2, a3), picks.items()):
-            if col.button(lab, key="ms_ai_" + lab[:6], width="stretch"):
+        for i, (col, (lab, pr)) in enumerate(zip((a1, a2, a3), picks.items())):
+            if col.button(lab, key=f"ms_ai_btn_{i}", width="stretch"):
                 with st.container(border=True):
                     explain(pr)
         q = st.text_input("Ask your own question about these results", key="ms_ai_q", max_chars=MAX_AI_CHARS)
