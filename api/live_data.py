@@ -23,44 +23,48 @@ def _last_two_closes(symbol: str):
         return None, None
 
 
-@st.cache_data(ttl=60, show_spinner=False)
+@st.cache_data(ttl=5, show_spinner=False)
 def market_snapshot(ticker: str = "SM"):
-    """Quote + SPX/VIX/10Y.  The four Yahoo calls run in parallel (was sequential) and a failed
-    symbol yields None instead of crashing the page.  Cached 60 s (was 5 s)."""
-    from concurrent.futures import ThreadPoolExecutor
+    import yfinance as yf
+
+    def last_close(symbol):
+        try:
+            history = yf.Ticker(symbol).history(period="5d", auto_adjust=False)
+            if history is None or history.empty:
+                return None
+            value = float(history["Close"].iloc[-1])
+            return value if pd.notna(value) else None
+        except Exception:
+            return None
+
     ticker = ticker or "SM"
-    symbols = [ticker, "^GSPC", "^VIX", "^TNX"]
-    with ThreadPoolExecutor(max_workers=4) as ex:
-        got = list(ex.map(_last_two_closes, symbols))
-    (spot_, previous), (spx, _), (vix, _), (tnx, _) = got
-    source = "Yahoo Finance"
-    if spot_ is None:   # Yahoo failed or rate-limited: ask the other configured platforms (freshest wins)
-        try:
-            from api import providers
-            q, _ = providers.best_quote(ticker, "Auto")
-            if q:
-                spot_, previous, source = q["price"], q["prev"], q["source"]
-        except Exception:
-            pass
-    if vix is None or tnx is None or spx is None:   # macro fallback via FRED when a key is configured
-        try:
-            from api import providers
-            if providers.get_key("FRED_API_KEY"):
-                spx = spx if spx is not None else float(providers.fred_series("S&P 500").iloc[-1])
-                vix = vix if vix is not None else float(providers.fred_series("VIX").iloc[-1])
-                tnx = tnx if tnx is not None else float(providers.fred_series("US 10Y yield").iloc[-1])
-        except Exception:
-            pass
-    change_pct = ((spot_ / previous) - 1.0) * 100 if spot_ is not None and previous else None
+
+    try:
+        history = yf.Ticker(ticker).history(period="5d", auto_adjust=False)
+        if history is None or history.empty:
+            spot = previous = None
+        else:
+            spot = float(history["Close"].iloc[-1])
+            previous = float(history["Close"].iloc[-2]) if len(history) >= 2 else None
+            spot = spot if pd.notna(spot) else None
+            previous = previous if previous is not None and pd.notna(previous) else None
+    except Exception:
+        spot = previous = None
+
+    change_pct = (
+        ((spot / previous) - 1.0) * 100
+        if spot is not None and previous not in (None, 0)
+        else None
+    )
+
     return {
-        "source": source,
         "ticker": ticker,
-        "spot": spot_,
+        "spot": spot,
         "previous": previous,
         "change_pct": change_pct,
-        "spx": spx,
-        "vix": vix,
-        "tnx": tnx,
+        "spx": last_close("^GSPC"),
+        "vix": last_close("^VIX"),
+        "tnx": last_close("^TNX"),
         "timestamp": pd.Timestamp.now(tz="UTC").isoformat(),
     }
 
