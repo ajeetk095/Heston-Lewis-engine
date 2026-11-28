@@ -64,7 +64,7 @@ def validate_upload(df):
     if len(df) == 0 or len(df) > MAX_UPLOAD_ROWS: return None, f"Use between 1 and {MAX_UPLOAD_ROWS} rows."
     d = df[need].copy()
     for c in ["Days to maturity", "Strike", "Price"]: d[c] = pd.to_numeric(d[c], errors="coerce")
-    d["Type"] = d["Type"].astype(str).str.strip().str.upper().str[:1]
+    d["Type"] = d["Type"].astype(str).str.strip().str.upper()
     n0 = len(d); d = d.dropna()
     if len(d) == 0 or len(d) < n0: return None, "Some rows contain missing or non-numeric values."
     if not np.isfinite(d[["Days to maturity", "Strike", "Price"]].to_numpy()).all(): return None, "Non-finite numbers found."
