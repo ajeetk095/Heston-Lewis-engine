@@ -29,7 +29,7 @@ from utils.fmt import (DASH, bp, delta_span, describe_change, money, num, pct,
 from utils.lewis import greeks, implied_vol, integrand, lewis_call, model_price
 from utils.paths import DATA_FILE, DOC_DIR, NOTEBOOK_DIR, REPORT_DIR, RESULTS_FILE, ROOT
 from utils.recs import recommendations, rich_cheap
-from utils.security import MAX_AI_CHARS, ai_allowed, clip, heavy, mc_paths, validate_upload
+from utils.security import MAX_AI_CHARS, ai_allowed, ai_refund, clip, heavy, mc_paths, validate_upload
 from utils.theme import (ACCENT, CSS, badge, callout, caption, empty_state, esc,
                          kpi, kpi_row, page_header, panel)
 
@@ -260,10 +260,12 @@ def _run(prompt: str, page: str, extra: dict | None, system_extra: str = "") -> 
     msgs = [{"role": "system", "content": SYS + system_extra + f"\nAPP STATE: {ctx}\nLIVE DATA: {live}"},
             {"role": "user", "content": prompt}]
     out = st.write_stream(orc.stream_chat(msgs))
-    if out and not str(out).startswith("⚠️"):
-        if len(cache) > 30:
-            cache.pop(next(iter(cache)))
-        cache[key] = out
+    if not out or str(out).startswith("⚠️"):
+        ai_refund()                       # provider problem: do not charge the visitor's quota or show the disclaimer
+        return
+    if len(cache) > 30:
+        cache.pop(next(iter(cache)))
+    cache[key] = out
     st.caption("AI output is for research only – not professional advice.")
 
 
