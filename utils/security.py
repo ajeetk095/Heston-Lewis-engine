@@ -49,6 +49,14 @@ def ai_allowed():
         s["ai"] += 1; ss["_ai_n"] = ss.get("_ai_n", 0) + 1
     return True, ""
 
+def ai_refund():
+    """Give back one AI call (used when the provider failed, so an outage does not burn the visitor's quota)."""
+    s = _state()
+    with s["lock"]:
+        s["ai"] = max(0, s["ai"] - 1)
+        ss["_ai_n"] = max(0, ss.get("_ai_n", 0) - 1)
+
+
 def validate_upload(df):
     """Validate an uploaded option-quote table. Returns (clean_df, error)."""
     need = ["Days to maturity", "Strike", "Price", "Type"]
