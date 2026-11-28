@@ -99,15 +99,26 @@ with col_model:
                  + ", ".join(f"{n}={v:.4g}" for n, v in zip(PN, p)) + ".")
 
 st.markdown("## Deliverables")
+from pathlib import Path as _P
+
+
+def _page(stem: str):
+    """pages/<n>_<stem>.py whatever its number is today (renumbering a page no longer breaks the link)."""
+    hits = sorted((_P(__file__).parent).glob(f"*_{stem}.py"))
+    return f"pages/{hits[0].name}" if hits else None
+
+
 d1, d2, d3, d4, d5 = st.columns(5, gap="small")
 cards = [
-    (d1, "📝", "Assignment Tasks", "Every question of Steps 1–3 with charts, validation and plain-language answers.", "pages/2_Assignment_Tasks.py"),
-    (d2, "📄", "Report & Downloads", "Answers-only PDF, executable notebook, HTML export and the audit log.", "pages/8_Research_Report.py"),
-    (d3, "📈", "Pricing Workbench", "Edit parameters or calibrate on your own quotes, then price any structure.", "pages/1_Live_Simulation.py"),
-    (d4, "🔍", "Model Diagnostics", "Residuals, sensitivities, characteristic function and implied-vol surface.", "pages/3_Model_Diagnostics.py"),
-    (d5, "📊", "Live Market Simulator", "Pick S&P 500 or Nifty 500 stocks, set the window, simulate live and ask the AI to explain.", "pages/11_Live_Market_Simulator.py"),
+    (d1, "📝", "Assignment Tasks", "Every question of Steps 1–3 with charts, validation and plain-language answers.", _page("Assignment_Tasks")),
+    (d2, "📄", "Report & Downloads", "Answers-only PDF, executable notebook, HTML export and the audit log.", _page("Research_Report")),
+    (d3, "📈", "Pricing Workbench", "Edit parameters or calibrate on your own quotes, then price any structure.", _page("Live_Simulation")),
+    (d4, "🔍", "Model Diagnostics", "Residuals, sensitivities, characteristic function and implied-vol surface.", _page("Model_Diagnostics")),
+    (d5, "📊", "Live Market Simulator", "Pick S&P 500 or Nifty 500 stocks, set the window, simulate live and ask the AI to explain.", _page("Live_Market_Simulator")),
 ]
 for col, icon, title, text, path in cards:
+    if not path:      # target page not deployed: skip the card instead of showing a dead link
+        continue
     with col:
         with st.container(border=True):
             st.markdown(f"##### {icon} {title}")
