@@ -18,11 +18,14 @@ st.markdown(CSS, unsafe_allow_html=True)
 
 
 def page(filename: str, title: str, icon: str, default: bool = False):
+    # A page file that is missing from the deployment is skipped instead of crashing the whole app.
+    if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pages", filename)):
+        return None
     slug = filename.split("_", 1)[1][:-3].lower().replace("_", "-")
     return st.Page(f"pages/{filename}", title=title, icon=icon, url_path=slug, default=default)
 
 
-nav = st.navigation(
+_sections = (
     {
         "Overview": [
             page("0_Home.py", "Dashboard", "🏠", default=True),
@@ -49,4 +52,5 @@ nav = st.navigation(
         ],
     }
 )
+nav = st.navigation({k: [p for p in v if p] for k, v in _sections.items() if any(v)})
 nav.run()
