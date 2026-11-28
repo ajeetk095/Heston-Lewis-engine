@@ -1,5 +1,6 @@
 import io
 import os
+import re
 import sys
 import zipfile
 
@@ -20,6 +21,27 @@ st.markdown(
     ),
     unsafe_allow_html=True,
 )
+
+_PLACEHOLDER = ("<div style='padding:8px 12px;margin:8px 0;border:1px dashed #888;border-radius:8px;"
+                "font:13px sans-serif;color:#888'>[figure not bundled in this copy]</div>")
+
+
+def _safe_notebook_html(raw: str) -> str:
+    """Make a converted-notebook export safe to embed.
+
+    The export references its figures by relative path (e.g. vertopal_xxx/abc.png) that are not in the repo.
+    Inside an embedded frame those relative URLs resolve against the Streamlit app's own address, so the
+    browser requests non-existent app routes ("Page not found").  Relative images become a placeholder,
+    relative links are neutralised, and the protocol-relative html5shiv script is dropped.
+    """
+    def img(m):
+        tag = m.group(0)
+        return tag if re.search(r"""\bsrc\s*=\s*["'](?:data:|https?:)""", tag, re.I) else _PLACEHOLDER
+    raw = re.sub(r"<img\b[^>]*>", img, raw, flags=re.I | re.S)
+    raw = re.sub(r"<script\b[^>]*\bsrc\s*=\s*[\"']//[^>]*>\s*</script>", "", raw, flags=re.I | re.S)
+    raw = re.sub(r"""(<a\b[^>]*?\bhref\s*=\s*["'])(?!https?:|#|mailto:)[^"']*""", r"\1#", raw, flags=re.I | re.S)
+    return raw
+
 
 def _find(patterns, *folders):
     """First existing file matching any pattern (case-insensitive) in the given folders.
@@ -111,9 +133,11 @@ with cols[2]:
 
 # ---------------------------------------------------------------- readers
 st.markdown("## Read the material")
-tabs = st.tabs(["Report (PDF)", "Notebook (HTML)", "Assignment brief", "Lewis (2001)", "Corrections & audit", "Original project report"])
+READERS = ["Report (PDF)", "Notebook (HTML)", "Assignment brief", "Lewis (2001)", "Corrections & audit", "Original project report"]
+reader = st.radio("Document", READERS, horizontal=True, key="rep_reader", label_visibility="collapsed")
+# Only the selected document is rendered (st.tabs renders every panel at once: ~5 MB of embedded PDFs plus the notebook frame).
 
-with tabs[0]:
+if reader == READERS[0]:
     if pdf:
         st.markdown(
             callout("The PDF opens inline where the browser supports it; otherwise use the download button above.",
@@ -124,35 +148,35 @@ with tabs[0]:
     else:
         st.markdown(empty_state("Report not found", "Place GWP1_report.pdf in the reports/ folder."), unsafe_allow_html=True)
 
-with tabs[1]:
+elif reader == READERS[1]:
     if html:
         import streamlit.components.v1 as components
         st.caption(f"Showing {html.name}")
-        components.html(html.read_text(encoding="utf-8", errors="replace"), height=800, scrolling=True)
+        components.html(_safe_notebook_html(html.read_text(encoding="utf-8", errors="replace")), height=800, scrolling=True)
         st.download_button("⬇ Download HTML", html.read_bytes(), html.name, "text/html", key="dl_html_tab")
     else:
         st.markdown(empty_state("HTML export not found", "Run the notebook export step in the README."), unsafe_allow_html=True)
 
-with tabs[2]:
+elif reader == READERS[2]:
     if brief:
         pdf_view(brief, 700, key="pdf_brief")
     else:
         st.markdown(empty_state("Brief not found", "The assignment brief is not bundled with this copy."), unsafe_allow_html=True)
 
-with tabs[3]:
+elif reader == READERS[3]:
     if lewis:
         pdf_view(lewis, 700, key="pdf_lewis")
     else:
         st.markdown(empty_state("Reference not found", "Lewis (2001) is not bundled with this copy."), unsafe_allow_html=True)
 
-with tabs[4]:
+elif reader == READERS[4]:
     corrections = DOC_DIR / "CORRECTIONS.md"
     if corrections.exists():
         st.markdown(corrections.read_text())
     else:
         st.markdown(empty_state("Audit log missing", "documentation/CORRECTIONS.md was not found."), unsafe_allow_html=True)
 
-with tabs[5]:
+else:
     if original:
         pdf_view(original, 760, key="pdf_original")
     else:
