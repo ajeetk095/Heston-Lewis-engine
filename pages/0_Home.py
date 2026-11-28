@@ -81,9 +81,15 @@ with col_model:
         days = c2.number_input("Horizon (days)", 1, 250, 20, key="home_days")
         rate = c3.number_input("Risk-free", -0.05, 0.25, 0.0150, format="%.4f", key="home_rate")
         T = days / 250
+        @st.cache_data(show_spinner=False, max_entries=64)
+        def _scenario(spot_, days_, rate_, p_):
+            """Cached: the 60k-path Monte Carlo no longer re-runs on every dashboard interaction."""
+            v = float(model_price(spot_, spot_, days_ / 250, rate_, 0.0, p_, "C")[0])
+            a_, se_, _ = asian_call_qe(spot_, spot_, days_ / 250, rate_, 0.0, p_, int(days_), mc_paths(60_000, int(days_)))
+            return v, a_, se_
+
         with guard("Scenario pricing"):
-            vanilla = float(model_price(spot, spot, T, rate, 0.0, p, "C")[0])
-            asian, se, ci = asian_call_qe(spot, spot, T, rate, 0.0, p, int(days), mc_paths(60_000, int(days)))
+            vanilla, asian, se = _scenario(float(spot), int(days), float(rate), tuple(float(x) for x in p))
             saving = 1 - asian / vanilla if vanilla else float("nan")
             k1, k2 = st.columns(2)
             k1.metric("ATM Asian call", money(asian, 4), f"±{1.96 * se:.3f} (95%)")
