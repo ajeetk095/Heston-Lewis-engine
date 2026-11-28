@@ -21,55 +21,8 @@ st.markdown(
 )
 
 tab_about, tab_docs, tab_security, tab_contact, tab_legal = st.tabs(
-    ["Author", "Documentation", "Security", "Disclaimer"]
+    ["Documentation", "Security", "Disclaimer"]
 )
-
-# ---------------------------------------------------------------- author
-with tab_about:
-    c1, c2 = st.columns([1, 2.2], gap="medium")
-    with c1:
-        avatar = ROOT / "assets" / "profile.png"
-        if avatar.exists():
-            st.image(str(avatar), width=180)
-        else:
-            st.markdown(
-                "<div style='width:180px;height:180px;border-radius:16px;display:grid;place-items:center;"
-                "background:var(--surface-2);border:1px solid var(--border);font-size:2.4rem;font-weight:800;"
-                "color:var(--accent)'>AK</div>",
-                unsafe_allow_html=True,
-            )
-    with c2:
-        st.markdown("### Ajeet Kumar")
-        st.markdown(
-            "Quantitative finance practitioner based in Bangalore. B.Tech in Information Technology (AKTU), "
-            "M.Tech in Computer Science (NSUT, CGPA 7.92) and an M.Sc. in Financial Engineering from WorldQuant "
-            "University (88 %). First place at the Algo8 ML Hackathon (IIT Kanpur), felicitated by the President of India."
-        )
-        st.markdown(
-            "**Focus areas.** Stochastic volatility and Fourier pricing, Monte Carlo methods, portfolio optimisation "
-            "(MVO, Black–Litterman), machine learning and reinforcement learning applied to markets."
-        )
-        st.markdown(
-            "**How this project was built.** Read Lewis (2001) → understand the quote sheet (and discover it violates "
-            "put–call parity) → calibrate Heston and Bates → price the Asian and the put by Monte Carlo → calibrate CIR "
-            "to Euribor → rebuild the app, notebook and report from a single results file."
-        )
-        b = st.columns(3)
-        b[0].link_button("LinkedIn", "https://www.linkedin.com/in/ajeek095/", width="stretch")
-        b[1].link_button("GitHub", "https://github.com/ajeetk095", width="stretch")
-        b[2].link_button("Email", "mailto:ajeetk095@gmail.com", width="stretch")
-
-    st.markdown("## What this project demonstrates")
-    st.markdown(
-        "- **Theory to code.** A published transform (Lewis 2001) implemented with quadrature fast enough to calibrate "
-        "inside a web request, cross-validated against adaptive integration.\n"
-        "- **Numerical honesty.** Schemes are compared, not assumed: QE against Euler, Lewis against Carr–Madan, "
-        "Monte Carlo against closed form.\n"
-        "- **Research judgement.** The weakest part of the data (parity violations, weak identification) is quantified "
-        "and reported rather than hidden.\n"
-        "- **Engineering.** One results file feeds the app, the notebook, the report and the deck; typed helpers, "
-        "bounded inputs, throttling, tests and container deployment."
-    )
 
 # ---------------------------------------------------------------- docs
 with tab_docs:
