@@ -96,7 +96,7 @@ def simulate_cir_paths(r0, kappa, theta, sigma, T=1.0, n_steps=250, n=100_000, s
     the terminal short rates / 12M rates and a few sample paths.
     """
     rng = np.random.default_rng(seed)
-    dt = T / n_steps; e = np.exp(-kappa * dt); c = sigma ** 2 * (1 - e) / (4 * kappa); dfree = 4 * kappa * theta / sigma ** 2
+    dt = T / n_steps; e = np.exp(-kappa * dt); if kappa <= 0 or sigma <= 0: raise ValueError("CIR kappa and sigma must be positive.") c = sigma ** 2 * (1 - e) / (4 * kappa) dfree = 4 * kappa * theta / sigma ** 2
     g, den, B = cir_zero_params(kappa, sigma, tau)
     lnA = (2 * kappa * theta / sigma ** 2) * np.log(2 * g * np.exp((kappa + g) * tau / 2) / den)
     to12 = lambda r: np.expm1((-lnA + B * r) / tau) * (1 / tau)
