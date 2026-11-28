@@ -33,7 +33,7 @@ _sections = (
         ],
         "Analysis": [
             page("1_Live_Simulation.py", "Pricing Workbench", "📈"),
-            page("11_Live_Market_Simulator.py", "Live Market Simulator", "📊"),
+            page("10_Live_Market_Simulator.py", "Live Market Simulator", "📊"),
             page("3_Model_Diagnostics.py", "Model Diagnostics", "🔍"),
             page("4_Recommendations.py", "Recommendations", "💡"),
         ],
@@ -47,9 +47,8 @@ _sections = (
         ],
         "Reference": [
             page("7_Learn.py", "Learn the Model", "🎓"),
-            page("10_About.py", "About & Docs", "ℹ️"),
-            page("14_Roadmap.py", "Roadmap", "🧭"),
-            page("12_Contact.py", "Contact", "✉️"),
+            page("12_Roadmap.py", "Roadmap", "🧭"),
+            page("11_Contact.py", "About Developer", "✉️"),
         ],
     }
 )
