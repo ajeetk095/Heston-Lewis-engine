@@ -85,7 +85,7 @@ def simulate(S0, K, T, r, q, p, n_steps, n_paths=100_000, seed=42, model="heston
             V = V + kappa * (theta - vp) * dt + sigma * np.sqrt(vp * dt) * sg * Z
         if lam > 0:
             N = rng.poisson(lam * dt, size=n)
-            Zj = sg * rng.standard_normal(n)
+            Zj = rng.standard_normal(n)
             dlog = dlog + mu_j * N + dl_j * np.sqrt(N) * Zj - lam * kbar * dt
         lnS = lnS + dlog
         tot += np.exp(lnS)
