@@ -10,36 +10,43 @@ def _ticker_history(ticker: str, period: str = "5d"):
     return yf.Ticker(ticker)
 
 
-@st.cache_data(ttl=5, show_spinner=False)
+def _last_two_closes(symbol: str):
+    """(last, previous) daily closes, or (None, None) on any failure — never raises."""
+    try:
+        import yfinance as yf
+        h = yf.Ticker(symbol).history(period="5d", auto_adjust=False, timeout=8)
+        if h is None or h.empty:
+            return None, None
+        c = h["Close"].dropna()
+        return (float(c.iloc[-1]), float(c.iloc[-2]) if len(c) >= 2 else None) if len(c) else (None, None)
+    except Exception:
+        return None, None
+
+
+@st.cache_data(ttl=60, show_spinner=False)
 def market_snapshot(ticker: str = "SM"):
-    import yfinance as yf
-
-    def last_close(symbol):
-        history = yf.Ticker(symbol).history(period="5d", auto_adjust=False)
-        if history is None or history.empty:
-            return None
-        return float(history["Close"].iloc[-1])
-
+    """Quote + SPX/VIX/10Y.  The four Yahoo calls run in parallel (was sequential) and a failed
+    symbol yields None instead of crashing the page.  Cached 60 s (was 5 s)."""
+    from concurrent.futures import ThreadPoolExecutor
     ticker = ticker or "SM"
-    ticker_obj = yf.Ticker(ticker)
-    history = ticker_obj.history(period="5d", auto_adjust=False)
-    spot = float(history["Close"].iloc[-1]) if history is not None and not history.empty else None
-    previous = float(history["Close"].iloc[-2]) if history is not None and len(history) >= 2 else None
-    change_pct = ((spot / previous) - 1.0) * 100 if spot is not None and previous else None
-
+    symbols = [ticker, "^GSPC", "^VIX", "^TNX"]
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        got = list(ex.map(_last_two_closes, symbols))
+    (spot_, previous), (spx, _), (vix, _), (tnx, _) = got
+    change_pct = ((spot_ / previous) - 1.0) * 100 if spot_ is not None and previous else None
     return {
         "ticker": ticker,
-        "spot": spot,
+        "spot": spot_,
         "previous": previous,
         "change_pct": change_pct,
-        "spx": last_close("^GSPC"),
-        "vix": last_close("^VIX"),
-        "tnx": last_close("^TNX"),
+        "spx": spx,
+        "vix": vix,
+        "tnx": tnx,
         "timestamp": pd.Timestamp.now(tz="UTC").isoformat(),
     }
 
 
-@st.cache_data(ttl=5, show_spinner=False)
+@st.cache_data(ttl=60, show_spinner=False)
 def spot(ticker: str = "SM"):
     try:
         value = market_snapshot(ticker).get("spot")
