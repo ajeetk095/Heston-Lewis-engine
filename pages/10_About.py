@@ -21,7 +21,7 @@ st.markdown(
 )
 
 tab_about, tab_docs, tab_security, tab_contact, tab_legal = st.tabs(
-    ["Author", "Documentation", "Security", "Contact", "Disclaimer"]
+    ["Author", "Documentation", "Security", "Disclaimer"]
 )
 
 # ---------------------------------------------------------------- author
@@ -103,28 +103,6 @@ with tab_security:
         st.markdown(sec.read_text())
     else:
         st.markdown(callout("SECURITY.md not found.", "warn"), unsafe_allow_html=True)
-
-# ---------------------------------------------------------------- contact
-with tab_contact:
-    st.markdown("### Send a message")
-    st.markdown("<div class='gsq-cap'>This form validates your input and opens your own mail client — nothing is "
-                "transmitted or stored by the app.</div>", unsafe_allow_html=True)
-    n = clip(st.text_input("Name", max_chars=80, key="ct_n"), 80)
-    e = clip(st.text_input("Email", max_chars=120, key="ct_e"), 120)
-    msg = clip(st.text_area("Message", max_chars=1500, key="ct_m", height=140), 1500)
-    if st.button("Validate and open mail client", type="primary"):
-        from urllib.parse import quote
-        if not n.strip() or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", e) or len(msg.strip()) < 10:
-            st.error("Enter a name, a valid email address and a message of at least 10 characters.")
-        else:
-            st.success("Looks good — the button below opens your mail client with the message pre-filled.")
-            st.link_button("Open email",
-                           f"mailto:ajeetk095@gmail.com?subject={quote('Heston-Lewis app: ' + n)}"
-                           f"&body={quote(msg + chr(10) + chr(10) + e)}")
-    c = st.columns(3)
-    c[0].link_button("Email", "mailto:ajeetk095@gmail.com", width="stretch")
-    c[1].link_button("LinkedIn", "https://www.linkedin.com/in/ajeek095/", width="stretch")
-    c[2].link_button("GitHub", "https://github.com/ajeetk095", width="stretch")
 
 # ---------------------------------------------------------------- legal
 with tab_legal:
