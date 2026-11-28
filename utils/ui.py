@@ -332,6 +332,8 @@ def plink(path: str, label: str, icon=None) -> None:
     """Link to another page.  Falls back to a button + switch_page, never to dead text."""
     # st.page_link only accepts an emoji or :material/..: icon; a plain "→" raises and used to
     # fall through to a non-clickable caption, which is why the dashboard "Open" links did nothing.
+    if not (ROOT / path).exists():      # never link to a page file that is not deployed ("Page not found" dialog)
+        return
     try:
         st.page_link(path, label=label, icon=icon)
         return
