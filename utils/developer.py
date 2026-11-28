@@ -9,12 +9,16 @@ from pathlib import Path
 
 NAME = "ajeetk095"                                    # <- your full name
 ROLE = "Developer · Heston–Lewis Engine"              # <- your title / programme
-BIO = ("Builder of this Heston / Bates option-pricing and live market-simulation app, "
-       "created for MScFE 622 Group Work Project 1 (WorldQuant University).")
+BIO = ("Here is a shorter, more concise version of your bio:
+
+**Ajeet Kumar** is a quantitative finance professional based in Bangalore, India. He holds an M.Sc. in Financial Engineering from WorldQuant University, an M.Tech in Computer Science from NSUT, New Delhi, and a B.Tech in IT from AKTU.
+
+Skilled in Python, C++, and SQL, Ajeet specializes in applying quantitative methods (Markowitz MVO, Black-Litterman, Monte Carlo) and machine learning to portfolio optimization and factor analysis. He has practical experience from internships at Amul GCMMF and Algo8.ai, where he built AI-driven computer vision systems.
+
+A winner of the Algo8 ML Hackathon at IIT Kanpur and a recipient of the President of India’s academic excellence felicitation, Ajeet is now seeking full-time roles in quantitative research or financial engineering..")
 GITHUB = "https://github.com/ajeetk095"
-LINKEDIN = ""                                         # <- e.g. "https://www.linkedin.com/in/your-handle/"
-PUBLIC_EMAIL = ""                                     # <- optional address to show publicly (else form only)
-REPO = "https://github.com/ajeetk095/Heston-Lewis-engine"
+LINKEDIN = "https://www.linkedin.com/in/ajeek095/"                                         # <- e.g. "https://www.linkedin.com/in/your-handle/"
+PUBLIC_EMAIL = "ajeetk095@gmail.com"                                     # <- optional address to show publicly (else form only)
 
 _ASSETS = Path(__file__).resolve().parent.parent / "assets"
 _MIME = {".jpg": "jpeg", ".jpeg": "jpeg", ".png": "png", ".webp": "webp"}
