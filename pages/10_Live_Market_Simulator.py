@@ -306,8 +306,10 @@ else:
             st.warning(why); return
         msgs = [{"role": "system", "content": MS_SYS + "\nSIMULATION RESULTS: " + ctx}, {"role": "user", "content": prompt}]
         out = st.write_stream(orc.stream_chat(msgs))
-        if out and not str(out).startswith("⚠️"):
-            cache[key] = out
+        if not out or str(out).startswith("⚠️"):
+            ai_refund()
+            return
+        cache[key] = out
         st.caption("AI output is for research only – not professional advice.")
 
     if not AI_ON():
