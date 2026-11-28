@@ -41,7 +41,7 @@ def _find(patterns, *folders):
 _both = (REPORT_DIR, NOTEBOOK_DIR)
 pdf = _find(["GWP1_report.pdf", "*gwp1*report*.pdf"], *_both)
 brief = _find(["assignment_brief.pdf", "*brief*.pdf"], *_both)
-lewis = _find(["lewis_2001.pdf", "*lewis*.pdf"], *_both)
+lewis = _find(["Lewis (2001).pdf", "*lewis*.pdf"], *_both)
 original = _find(["project_report_original*.pdf", "*original*.pdf"], *_both)
 nb = _find(["GWP1_notebook.ipynb", "*.ipynb"], *_both)
 html = _find(["GWP1_notebook.html", "*notebook*.html", "*.html"], *_both)
