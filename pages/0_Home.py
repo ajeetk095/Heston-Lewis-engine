@@ -105,7 +105,7 @@ for col, icon, title, text, path in cards:
         with st.container(border=True):
             st.markdown(f"##### {icon} {title}")
             st.markdown(f"<div class='gsq-cap'>{esc(text)}</div>", unsafe_allow_html=True)
-            plink(path, "Open", icon="→")
+            plink(path, "Open →")
 
 st.markdown(
     callout(
