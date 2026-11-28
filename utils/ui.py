@@ -329,10 +329,24 @@ def html_frame(path, height: int = 800) -> None:
 
 
 def plink(path: str, label: str, icon=None) -> None:
+    """Link to another page.  Falls back to a button + switch_page, never to dead text."""
+    # st.page_link only accepts an emoji or :material/..: icon; a plain "→" raises and used to
+    # fall through to a non-clickable caption, which is why the dashboard "Open" links did nothing.
     try:
         st.page_link(path, label=label, icon=icon)
+        return
     except Exception:
-        st.caption(f'{icon or ""} {label}')
+        pass
+    try:
+        st.page_link(path, label=label)
+        return
+    except Exception:
+        pass
+    if st.button(label, key=f"plink_{path}_{label}", width="stretch"):
+        try:
+            st.switch_page(path)
+        except Exception:
+            st.warning("Use the sidebar to open this page.")
 
 
 # --------------------------------------------------------------------------- upload
