@@ -61,11 +61,19 @@ chosen = st.pills("Suggested prompts", suggestions, selection_mode="single", key
 
 for message in ss.chat:
     with st.chat_message(message["role"]):
-        st.markdown(message["content"])
+        if message.get("error"):
+            st.warning(message["content"])
+        else:
+            st.markdown(message["content"])
 
 question = st.chat_input("Ask about the model, the market or the risks")
-if chosen and not question:
+# A selected pill stays selected across reruns; ask it once per selection, not on every rerun
+# (it used to re-send the same question - and burn the free quota - on every click anywhere on the page).
+if chosen is None:
+    ss["_last_pill"] = None
+elif not question and chosen != ss.get("_last_pill"):
     question = chosen
+    ss["_last_pill"] = chosen
 
 if question:
     ok, why = ai_allowed()
@@ -77,10 +85,14 @@ if question:
         with st.chat_message("user"):
             st.markdown(question)
         ctx = base_context("AI Assistant", {"live": ss.get("home_live")})
-        messages = [{"role": "system", "content": SYS + f"\nAPP STATE: {ctx}\nLIVE DATA: {live_ctx()}"}] + ss.chat[-8:]
+        history = [{"role": m["role"], "content": m["content"]} for m in ss.chat[-8:] if not m.get("error")]   # never feed errors back to the model
+        messages = [{"role": "system", "content": SYS + f"\nAPP STATE: {ctx}\nLIVE DATA: {live_ctx()}"}] + history
         with st.chat_message("assistant"):
             answer = st.write_stream(orc.stream_chat(messages))
-        ss.chat.append({"role": "assistant", "content": answer})
+        failed = (not answer) or str(answer).startswith("⚠️")
+        if failed:
+            ai_refund()
+        ss.chat.append({"role": "assistant", "content": answer or "⚠️ No answer was returned. Please try again.", "error": failed})
 
 if ss.chat:
     c = st.columns([1, 4])
