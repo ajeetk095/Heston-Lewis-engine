@@ -21,11 +21,30 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-pdf = REPORT_DIR / "GWP1_report.pdf"
-nb = NOTEBOOK_DIR / "GWP1_notebook.ipynb"
-html = NOTEBOOK_DIR / "GWP1_notebook.html"
-brief = REPORT_DIR / "assignment_brief.pdf"
-lewis = REPORT_DIR / "lewis_2001.pdf"
+def _find(patterns, *folders):
+    """First existing file matching any pattern (case-insensitive) in the given folders.
+
+    Accepts the exact names, but also variants such as 'python build_notebook.html',
+    so a renamed or re-uploaded file still shows up.
+    """
+    for folder in folders:
+        if not folder.exists():
+            continue
+        files = sorted(f for f in folder.iterdir() if f.is_file())
+        for pat in patterns:
+            for f in files:
+                if f.match(pat) or f.name.lower() == pat.lower():
+                    return f
+    return None
+
+
+_both = (REPORT_DIR, NOTEBOOK_DIR)
+pdf = _find(["GWP1_report.pdf", "*gwp1*report*.pdf"], *_both)
+brief = _find(["assignment_brief.pdf", "*brief*.pdf"], *_both)
+lewis = _find(["lewis_2001.pdf", "*lewis*.pdf"], *_both)
+original = _find(["project_report_original*.pdf", "*original*.pdf"], *_both)
+nb = _find(["GWP1_notebook.ipynb", "*.ipynb"], *_both)
+html = _find(["GWP1_notebook.html", "*notebook*.html", "*.html"], *_both)
 
 R_ = get_results()
 M = R_["meta"]
@@ -38,7 +57,7 @@ with cols[0]:
         st.markdown("#### 📄 Report")
         st.markdown("<div class='gsq-cap'>Answers only, no code, with technical and non-technical sections "
                     "and MLA references.</div>", unsafe_allow_html=True)
-        if pdf.exists():
+        if pdf:
             st.download_button("⬇ PDF", pdf.read_bytes(), pdf.name, "application/pdf", key="dl_pdf", width="stretch")
             st.markdown(caption(f"{pdf.stat().st_size / 1e6:.1f} MB"), unsafe_allow_html=True)
         else:
@@ -48,7 +67,7 @@ with cols[1]:
         st.markdown("#### 📓 Notebook")
         st.markdown("<div class='gsq-cap'>Self-contained, executed notebook with the HTML export in one zip.</div>",
                     unsafe_allow_html=True)
-        if nb.exists() and html.exists():
+        if nb and html:
             buf = io.BytesIO()
             with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
                 z.write(nb, nb.name)
@@ -57,8 +76,13 @@ with cols[1]:
                                key="dl_nb", width="stretch")
             st.markdown(caption(f"{nb.stat().st_size / 1e6:.1f} MB notebook + {html.stat().st_size / 1e6:.1f} MB HTML"),
                         unsafe_allow_html=True)
+        elif html:
+            st.download_button("⬇ Notebook (HTML)", html.read_bytes(), html.name, "text/html",
+                               key="dl_nb_html", width="stretch")
+            st.markdown(caption(f"{html.stat().st_size / 1e6:.1f} MB HTML export"), unsafe_allow_html=True)
         else:
-            st.markdown(callout("Notebook artefacts missing — rebuild with <code>python build_notebook.py</code>.", "warn"),
+            st.markdown(callout("Notebook artefacts missing — put the exported <code>.html</code> in "
+                                "<code>reports/</code> or <code>notebooks/</code>.", "warn"),
                         unsafe_allow_html=True)
 with cols[2]:
     with st.container(border=True):
@@ -87,10 +111,10 @@ with cols[2]:
 
 # ---------------------------------------------------------------- readers
 st.markdown("## Read the material")
-tabs = st.tabs(["Report (PDF)", "Notebook (HTML)", "Assignment brief", "Lewis (2001)", "Corrections & audit"])
+tabs = st.tabs(["Report (PDF)", "Notebook (HTML)", "Assignment brief", "Lewis (2001)", "Corrections & audit", "Original project report"])
 
 with tabs[0]:
-    if pdf.exists():
+    if pdf:
         st.markdown(
             callout("The PDF opens inline where the browser supports it; otherwise use the download button above.",
                     "info"),
@@ -101,19 +125,22 @@ with tabs[0]:
         st.markdown(empty_state("Report not found", "Place GWP1_report.pdf in the reports/ folder."), unsafe_allow_html=True)
 
 with tabs[1]:
-    if html.exists():
-        st.iframe(str(html), height=800)
+    if html:
+        import streamlit.components.v1 as components
+        st.caption(f"Showing {html.name}")
+        components.html(html.read_text(encoding="utf-8", errors="replace"), height=800, scrolling=True)
+        st.download_button("⬇ Download HTML", html.read_bytes(), html.name, "text/html", key="dl_html_tab")
     else:
         st.markdown(empty_state("HTML export not found", "Run the notebook export step in the README."), unsafe_allow_html=True)
 
 with tabs[2]:
-    if brief.exists():
+    if brief:
         pdf_view(brief, 700, key="pdf_brief")
     else:
         st.markdown(empty_state("Brief not found", "The assignment brief is not bundled with this copy."), unsafe_allow_html=True)
 
 with tabs[3]:
-    if lewis.exists():
+    if lewis:
         pdf_view(lewis, 700, key="pdf_lewis")
     else:
         st.markdown(empty_state("Reference not found", "Lewis (2001) is not bundled with this copy."), unsafe_allow_html=True)
@@ -124,6 +151,12 @@ with tabs[4]:
         st.markdown(corrections.read_text())
     else:
         st.markdown(empty_state("Audit log missing", "documentation/CORRECTIONS.md was not found."), unsafe_allow_html=True)
+
+with tabs[5]:
+    if original:
+        pdf_view(original, 760, key="pdf_original")
+    else:
+        st.markdown(empty_state("Original report not found", "Place project_report_original_*.pdf in the reports/ folder."), unsafe_allow_html=True)
 
 ai_panel("Report", {"note": "Lewis (2001): C = S - sqrt(SK)e^{-rT}/pi * ∫ Re[e^{iuk} φ(u-i/2)]/(u²+1/4) du"},
          ["Summarise Lewis (2001) in five bullets", "What are the main limitations of this project?"])
