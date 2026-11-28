@@ -8,3 +8,4 @@ streamlit>=1.50,<2
 yfinance>=0.2.40,<2
 requests>=2.31,<3
 python-pptx>=0.6.23,<2
+lxml>=4.9,<7  # S&P 500 list parsing (pandas.read_html)
