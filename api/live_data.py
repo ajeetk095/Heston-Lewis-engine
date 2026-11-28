@@ -33,8 +33,27 @@ def market_snapshot(ticker: str = "SM"):
     with ThreadPoolExecutor(max_workers=4) as ex:
         got = list(ex.map(_last_two_closes, symbols))
     (spot_, previous), (spx, _), (vix, _), (tnx, _) = got
+    source = "Yahoo Finance"
+    if spot_ is None:   # Yahoo failed or rate-limited: ask the other configured platforms (freshest wins)
+        try:
+            from api import providers
+            q, _ = providers.best_quote(ticker, "Auto")
+            if q:
+                spot_, previous, source = q["price"], q["prev"], q["source"]
+        except Exception:
+            pass
+    if vix is None or tnx is None or spx is None:   # macro fallback via FRED when a key is configured
+        try:
+            from api import providers
+            if providers.get_key("FRED_API_KEY"):
+                spx = spx if spx is not None else float(providers.fred_series("S&P 500").iloc[-1])
+                vix = vix if vix is not None else float(providers.fred_series("VIX").iloc[-1])
+                tnx = tnx if tnx is not None else float(providers.fred_series("US 10Y yield").iloc[-1])
+        except Exception:
+            pass
     change_pct = ((spot_ / previous) - 1.0) * 100 if spot_ is not None and previous else None
     return {
+        "source": source,
         "ticker": ticker,
         "spot": spot_,
         "previous": previous,
