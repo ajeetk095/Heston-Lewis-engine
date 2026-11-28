@@ -7,18 +7,21 @@ Empty values are simply not displayed (e.g. leave LINKEDIN = "" to hide the Link
 import base64
 from pathlib import Path
 
-NAME = "ajeetk095"                                    # <- your full name
-ROLE = "Developer · Heston–Lewis Engine"              # <- your title / programme
-BIO = ("Here is a shorter, more concise version of your bio:
-
-**Ajeet Kumar** is a quantitative finance professional based in Bangalore, India. He holds an M.Sc. in Financial Engineering from WorldQuant University, an M.Tech in Computer Science from NSUT, New Delhi, and a B.Tech in IT from AKTU.
-
-Skilled in Python, C++, and SQL, Ajeet specializes in applying quantitative methods (Markowitz MVO, Black-Litterman, Monte Carlo) and machine learning to portfolio optimization and factor analysis. He has practical experience from internships at Amul GCMMF and Algo8.ai, where he built AI-driven computer vision systems.
-
-A winner of the Algo8 ML Hackathon at IIT Kanpur and a recipient of the President of India’s academic excellence felicitation, Ajeet is now seeking full-time roles in quantitative research or financial engineering..")
+NAME = "Ajeet Kumar"
+ROLE = "Quantitative finance · Financial engineering · Bangalore, India"
+BIO = (
+    "Ajeet Kumar holds an M.Sc. in Financial Engineering from WorldQuant University, an M.Tech in "
+    "Computer Science from NSUT, New Delhi, and a B.Tech in IT from AKTU. "
+    "He works in Python, C++ and SQL, applying quantitative methods (Markowitz mean-variance, "
+    "Black-Litterman, Monte Carlo) and machine learning to portfolio optimization and factor analysis. "
+    "He has interned at Amul GCMMF and Algo8.ai, building AI-driven computer vision systems. "
+    "Winner of the Algo8 ML Hackathon at IIT Kanpur and recipient of the President of India's academic "
+    "excellence felicitation, he is seeking full-time roles in quantitative research or financial engineering."
+)
 GITHUB = "https://github.com/ajeetk095"
-LINKEDIN = "https://www.linkedin.com/in/ajeek095/"                                         # <- e.g. "https://www.linkedin.com/in/your-handle/"
-PUBLIC_EMAIL = "ajeetk095@gmail.com"                                     # <- optional address to show publicly (else form only)
+LINKEDIN = "https://www.linkedin.com/in/ajeek095/"   # check the handle: your GitHub is "ajeetk095" (with a t)
+PUBLIC_EMAIL = "ajeetk095@gmail.com"                  # shown publicly as an Email button; set "" to hide
+REPO = "https://github.com/ajeetk095/Heston-Lewis-engine"
 
 _ASSETS = Path(__file__).resolve().parent.parent / "assets"
 _MIME = {".jpg": "jpeg", ".jpeg": "jpeg", ".png": "png", ".webp": "webp"}
@@ -37,3 +40,27 @@ def photo_src() -> str | None:
 def initials() -> str:
     parts = [p for p in NAME.replace("-", " ").split() if p]
     return ("".join(p[0] for p in parts[:2]) or "D").upper()
+
+
+def _secret(name):
+    try:
+        import streamlit as st
+        v = st.secrets.get(name)
+    except Exception:
+        v = None
+    return (str(v).strip() if v else "") or None
+
+
+def linkedin_url() -> str:
+    """LinkedIn profile URL, or "" when unset/invalid.
+
+    Order: Streamlit secret DEVELOPER_LINKEDIN, then the LINKEDIN constant above.  A value that is not a
+    linkedin.com address (e.g. a GitHub link pasted by mistake) is ignored instead of being shown.
+    """
+    url = (_secret("DEVELOPER_LINKEDIN") or LINKEDIN or "").strip()
+    if not url:
+        return ""
+    if not url.lower().startswith(("http://", "https://")):
+        url = "https://" + url.lstrip("/")
+    host = url.split("/")[2].lower() if url.count("/") >= 2 else ""
+    return url if host == "linkedin.com" or host.endswith(".linkedin.com") else ""
