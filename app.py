@@ -49,6 +49,7 @@ _sections = (
             page("7_Learn.py", "Learn the Model", "🎓"),
             page("10_About.py", "About & Docs", "ℹ️"),
             page("14_Roadmap.py", "Roadmap", "🧭"),
+            page("12_Contact.py", "Contact", "✉️"),
         ],
     }
 )
