@@ -30,6 +30,7 @@ nav = st.navigation(
         ],
         "Analysis": [
             page("1_Live_Simulation.py", "Pricing Workbench", "📈"),
+            page("11_Live_Market_Simulator.py", "Live Market Simulator", "📊"),
             page("3_Model_Diagnostics.py", "Model Diagnostics", "🔍"),
             page("4_Recommendations.py", "Recommendations", "💡"),
         ],
